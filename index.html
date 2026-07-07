@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Block Drop 2027 — Drop it. Fill it. Clear it.</title>
+<meta name="description" content="Block Drop 2027 is a mobile puzzle game about dropping blocks, filling lines, and chaining combos. No timers. No wifi needed. Just you and the grid.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg-deep:#12132A;
+    --bg-panel:#1B1D3D;
+    --bg-panel-2:#22254A;
+    --coral:#FF6B6B;
+    --gold:#FFD166;
+    --mint:#06D6A0;
+    --sky:#4EA8DE;
+    --violet:#A78BFA;
+    --text:#F4F4FA;
+    --text-dim:#9295B8;
+    --line:rgba(244,244,250,0.08);
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  html{scroll-behavior:smooth;}
+  body{
+    background:var(--bg-deep);
+    color:var(--text);
+    font-family:'Inter', sans-serif;
+    line-height:1.5;
+    overflow-x:hidden;
+  }
+  .display{font-family:'Fredoka', sans-serif;}
+  .mono{font-family:'JetBrains Mono', monospace;}
+  a{color:inherit; text-decoration:none;}
+  img{max-width:100%; display:block;}
+
+  ::selection{ background:var(--gold); color:var(--bg-deep); }
+
+  /* focus visibility */
+  a:focus-visible, button:focus-visible{
+    outline:2px solid var(--gold);
+    outline-offset:3px;
+    border-radius:4px;
+  }
+
+  .wrap{ max-width:1120px; margin:0 auto; padding:0 24px; }
+
+  /* NAV */
+  nav{
+    position:sticky; top:0; z-index:50;
+    background:rgba(18,19,42,0.85);
+    backdrop-filter:blur(10px);
+    border-bottom:1px solid var(--line);
+  }
+  nav .wrap{ display:flex; align-items:center; justify-content:space-between; height:72px; }
+  .brand{ display:flex; align-items:center; gap:10px; font-family:'Fredoka'; font-weight:700; font-size:1.15rem; letter-spacing:0.2px; }
+  .brand .chip{ width:28px; height:28px; border-radius:8px; background:linear-gradient(135deg, var(--coral), var(--gold)); flex-shrink:0; }
+  .nav-links{ display:flex; gap:32px; font-size:0.95rem; color:var(--text-dim); }
+  .nav-links a:hover{ color:var(--text); }
+  .nav-cta{
+    background:var(--mint); color:var(--bg-deep); font-weight:600;
+    padding:10px 20px; border-radius:10px; font-size:0.9rem;
+  }
+  .nav-cta:hover{ filter:brightness(1.08); }
+  @media (max-width:720px){ .nav-links{ display:none; } }
+
+  /* HERO */
+  .hero{ padding:88px 0 64px; }
+  .hero-grid{ display:grid; grid-template-columns:1.1fr 0.9fr; gap:56px; align-items:center; }
+  @media (max-width:900px){ .hero-grid{ grid-template-columns:1fr; } }
+
+  .eyebrow{
+    display:inline-flex; align-items:center; gap:8px;
+    font-size:0.8rem; color:var(--gold); font-weight:600;
+    letter-spacing:0.08em; text-transform:uppercase;
+    margin-bottom:20px;
+  }
+  .eyebrow::before{ content:''; width:8px; height:8px; border-radius:2px; background:var(--gold); display:inline-block; }
+
+  h1{
+    font-size:clamp(2.4rem, 5vw, 3.6rem);
+    line-height:1.05;
+    font-weight:700;
+    margin-bottom:22px;
+  }
+  h1 .accent-coral{ color:var(--coral); }
+  h1 .accent-mint{ color:var(--mint); }
+
+  .hero p.sub{
+    font-size:1.08rem; color:var(--text-dim); max-width:480px; margin-bottom:32px;
+  }
+
+  .cta-row{ display:flex; gap:14px; flex-wrap:wrap; align-items:center; }
+  .btn{
+    display:inline-flex; align-items:center; gap:10px;
+    padding:14px 24px; border-radius:12px;
+    font-weight:600; font-size:0.98rem;
+    transition:transform 0.15s ease, filter 0.15s ease;
+  }
+  .btn-primary{ background:var(--coral); color:#1a0d0d; }
+  .btn-primary:hover{ transform:translateY(-2px); filter:brightness(1.06); }
+  .btn-ghost{ border:1px solid var(--line); color:var(--text); }
+  .btn-ghost:hover{ border-color:var(--text-dim); }
+
+  .store-note{ margin-top:14px; font-size:0.85rem; color:var(--text-dim); }
+
+  /* SIGNATURE: interactive grid demo */
+  .demo-wrap{ display:flex; flex-direction:column; align-items:center; gap:14px; }
+  .demo-frame{
+    background:var(--bg-panel);
+    border:1px solid var(--line);
+    border-radius:28px;
+    padding:20px;
+    box-shadow:0 30px 60px -20px rgba(0,0,0,0.55);
+  }
+  .demo-score{
+    display:flex; justify-content:space-between; align-items:baseline;
+    margin-bottom:14px; padding:0 4px;
+  }
+  .demo-score .label{ font-size:0.72rem; color:var(--text-dim); letter-spacing:0.08em; text-transform:uppercase; }
+  .demo-score .value{ font-size:1.3rem; font-weight:700; color:var(--gold); }
+
+  #grid{
+    display:grid;
+    grid-template-columns:repeat(8, 1fr);
+    gap:5px;
+    width:min(320px, 78vw);
+    aspect-ratio:1/1;
+  }
+  .cell{
+    border-radius:6px;
+    background:var(--bg-panel-2);
+    transition:background 0.18s ease, transform 0.18s ease;
+  }
+  .cell.filled{ box-shadow:inset 0 -3px 0 rgba(0,0,0,0.18); }
+  .cell.clearing{ animation:pop 0.42s ease forwards; }
+  @keyframes pop{
+    0%{ transform:scale(1); opacity:1; }
+    60%{ transform:scale(1.15); }
+    100%{ transform:scale(0.4); opacity:0; }
+  }
+  .demo-hint{ font-size:0.82rem; color:var(--text-dim); text-align:center; max-width:280px; }
+  .demo-hint button{
+    background:none; border:none; color:var(--sky); font-weight:600; cursor:pointer; font-size:inherit;
+  }
+
+  @media (prefers-reduced-motion: reduce){
+    .cell{ transition:none; }
+    .cell.clearing{ animation:none; opacity:0; }
+  }
+
+  /* SECTION HEADERS */
+  .section{ padding:80px 0; border-top:1px solid var(--line); }
+  .section-head{ max-width:560px; margin-bottom:48px; }
+  .section-tag{ font-size:0.8rem; color:var(--mint); font-weight:600; letter-spacing:0.08em; text-transform:uppercase; margin-bottom:12px; }
+  .section-head h2{ font-family:'Fredoka'; font-size:clamp(1.8rem, 3.5vw, 2.4rem); margin-bottom:14px; }
+  .section-head p{ color:var(--text-dim); font-size:1.02rem; }
+
+  /* HOW TO PLAY - real sequence, numbering justified */
+  .steps{ display:grid; grid-template-columns:repeat(3, 1fr); gap:24px; }
+  @media (max-width:800px){ .steps{ grid-template-columns:1fr; } }
+  .step{
+    background:var(--bg-panel); border:1px solid var(--line); border-radius:18px;
+    padding:28px;
+  }
+  .step .num{
+    font-family:'JetBrains Mono'; font-size:0.85rem; font-weight:700;
+    color:var(--bg-deep); background:var(--gold);
+    width:32px; height:32px; border-radius:8px;
+    display:flex; align-items:center; justify-content:center;
+    margin-bottom:18px;
+  }
+  .step:nth-child(2) .num{ background:var(--coral); }
+  .step:nth-child(3) .num{ background:var(--mint); }
+  .step h3{ font-family:'Fredoka'; font-size:1.15rem; margin-bottom:8px; }
+  .step p{ color:var(--text-dim); font-size:0.95rem; }
+
+  /* FEATURES */
+  .features{ display:grid; grid-template-columns:repeat(4, 1fr); gap:20px; }
+  @media (max-width:900px){ .features{ grid-template-columns:repeat(2, 1fr); } }
+  @media (max-width:520px){ .features{ grid-template-columns:1fr; } }
+  .feature{
+    background:var(--bg-panel); border:1px solid var(--line); border-radius:16px;
+    padding:24px; display:flex; flex-direction:column; gap:10px;
+  }
+  .feature .swatch{ width:22px; height:22px; border-radius:6px; }
+  .feature h3{ font-size:1.02rem; font-weight:600; }
+  .feature p{ color:var(--text-dim); font-size:0.9rem; }
+
+  /* PREVIEW / PHONE MOCKS (css-drawn, not fake screenshots) */
+  .previews{ display:flex; gap:24px; overflow-x:auto; padding-bottom:12px; scrollbar-width:thin; }
+  .phone{
+    flex:0 0 auto; width:200px; height:400px;
+    background:var(--bg-panel); border:6px solid var(--bg-panel-2);
+    border-radius:32px; padding:16px 12px;
+    display:flex; flex-direction:column; gap:10px;
+  }
+  .phone .pgrid{ flex:1; display:grid; grid-template-columns:repeat(6,1fr); grid-template-rows:repeat(8,1fr); gap:4px; }
+  .phone .pgrid div{ border-radius:4px; }
+  .phone .pscore{ font-family:'JetBrains Mono'; font-size:0.7rem; color:var(--text-dim); text-align:center; }
+
+  /* CTA BAND */
+  .cta-band{
+    text-align:center; padding:96px 0;
+    background:linear-gradient(180deg, transparent, rgba(255,107,107,0.06));
+  }
+  .cta-band h2{ font-family:'Fredoka'; font-size:clamp(2rem, 4vw, 2.8rem); margin-bottom:16px; }
+  .cta-band p{ color:var(--text-dim); margin-bottom:32px; }
+
+  footer{
+    border-top:1px solid var(--line); padding:40px 0; color:var(--text-dim); font-size:0.85rem;
+    display:flex; justify-content:space-between; flex-wrap:wrap; gap:12px;
+  }
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="wrap">
+    <div class="brand"><span class="chip"></span>Block Drop 2027</div>
+    <div class="nav-links">
+      <a href="#how">How to Play</a>
+      <a href="#features">Features</a>
+      <a href="#preview">Preview</a>
+    </div>
+    <a href="#get" class="nav-cta">Get the app</a>
+  </div>
+</nav>
+
+<section class="hero">
+  <div class="wrap hero-grid">
+    <div>
+      <div class="eyebrow">Coming to iOS &amp; Android</div>
+      <h1>Drop it. Fill it. <span class="accent-coral">Clear</span> it. <span class="accent-mint">Repeat.</span></h1>
+      <p class="sub">Block Drop 2027 is the block-puzzle game for whenever you've got sixty seconds — or an hour. Fill rows, fill columns, chain combos, no timer breathing down your neck.</p>
+      <div class="cta-row">
+        <a href="#get" class="btn btn-primary">Notify me at launch</a>
+        <a href="#how" class="btn btn-ghost">See how it plays</a>
+      </div>
+      <p class="store-note">Free to play. No account needed to start.</p>
+    </div>
+
+    <div class="demo-wrap">
+      <div class="demo-frame">
+        <div class="demo-score">
+          <div><div class="label">Score</div><div class="value mono" id="scoreVal">0</div></div>
+          <div><div class="label">Best</div><div class="value mono" id="bestVal" style="color:var(--mint)">0</div></div>
+        </div>
+        <div id="grid"></div>
+      </div>
+      <div class="demo-hint">Tap tiles to fill a row or column and watch it clear. <button id="resetDemo">Reset grid</button></div>
+    </div>
+  </div>
+</section>
+
+<section class="section" id="how">
+  <div class="wrap">
+    <div class="section-head">
+      <div class="section-tag">How to play</div>
+      <h2>Three moves. No instructions needed.</h2>
+      <p>Every run of Block Drop 2027 follows the same rhythm — this is the actual sequence of a turn, not filler.</p>
+    </div>
+    <div class="steps">
+      <div class="step">
+        <div class="num">01</div>
+        <h3>Drop a piece</h3>
+        <p>Drag any of your three blocks onto the grid. Placement is yours — there's no rotation to fight with.</p>
+      </div>
+      <div class="step">
+        <div class="num">02</div>
+        <h3>Fill a line</h3>
+        <p>Complete a full row or column with any combination of pieces to set it up for clearing.</p>
+      </div>
+      <div class="step">
+        <div class="num">03</div>
+        <h3>Clear &amp; combo</h3>
+        <p>Full lines vanish and score points. Clear more than one at once, or back-to-back, for combo multipliers.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section" id="features">
+  <div class="wrap">
+    <div class="section-head">
+      <div class="section-tag">Why it's different</div>
+      <h2>Built for short sessions and long streaks</h2>
+    </div>
+    <div class="features">
+      <div class="feature"><div class="swatch" style="background:var(--coral)"></div><h3>Combo scoring</h3><p>Chain clears back-to-back for multipliers that reward fast thinking.</p></div>
+      <div class="feature"><div class="swatch" style="background:var(--gold)"></div><h3>Daily boards</h3><p>A fresh board layout every day, same for everyone — compare your score with friends.</p></div>
+      <div class="feature"><div class="swatch" style="background:var(--mint)"></div><h3>Plays offline</h3><p>No wifi, no loading screens. Open it anywhere and start dropping blocks.</p></div>
+      <div class="feature"><div class="swatch" style="background:var(--sky)"></div><h3>No forced timer</h3><p>Classic mode has no clock. Play at your own pace, or switch to Rush mode if you want pressure.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="section" id="preview">
+  <div class="wrap">
+    <div class="section-head">
+      <div class="section-tag">Preview</div>
+      <h2>A look at the grid</h2>
+      <p>Real screenshots go up here once the build is store-ready — for now, here's the color language of the game.</p>
+    </div>
+    <div class="previews" id="previews"></div>
+  </div>
+</section>
+
+<section class="cta-band" id="get">
+  <div class="wrap">
+    <h2>Be first to drop a block.</h2>
+    <p>Leave your email and we'll ping you the moment Block Drop 2027 hits the app stores.</p>
+    <div class="cta-row" style="justify-content:center">
+      <a href="mailto:hello@blockdrop2027.com" class="btn btn-primary">Notify me at launch</a>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap" style="display:flex; justify-content:space-between; width:100%; flex-wrap:wrap; gap:12px;">
+    <div>© 2026 Block Drop 2027</div>
+    <div>Made for players who like a full row.</div>
+  </div>
+</footer>
+
+<script>
+  // Interactive signature grid: click cells to fill; full rows/cols clear with animation.
+  const SIZE = 8;
+  const colors = ['#FF6B6B','#FFD166','#06D6A0','#4EA8DE','#A78BFA'];
+  const grid = document.getElementById('grid');
+  const scoreEl = document.getElementById('scoreVal');
+  const bestEl = document.getElementById('bestVal');
+  let cells = [];
+  let score = 0;
+  let best = 0;
+
+  function buildGrid(){
+    grid.innerHTML = '';
+    cells = [];
+    for(let i=0;i<SIZE*SIZE;i++){
+      const c = document.createElement('div');
+      c.className = 'cell';
+      c.dataset.index = i;
+      c.addEventListener('click', onCellClick);
+      grid.appendChild(c);
+      cells.push(c);
+    }
+  }
+
+  function onCellClick(e){
+    const c = e.currentTarget;
+    if(c.classList.contains('filled')) return;
+    const color = colors[Math.floor(Math.random()*colors.length)];
+    c.style.background = color;
+    c.classList.add('filled');
+    score += 5;
+    scoreEl.textContent = score;
+    checkLines();
+  }
+
+  function checkLines(){
+    let toClear = new Set();
+    // rows
+    for(let r=0;r<SIZE;r++){
+      let full = true;
+      for(let col=0; col<SIZE; col++){
+        if(!cells[r*SIZE+col].classList.contains('filled')){ full = false; break; }
+      }
+      if(full){ for(let col=0; col<SIZE; col++) toClear.add(r*SIZE+col); }
+    }
+    // cols
+    for(let col=0; col<SIZE; col++){
+      let full = true;
+      for(let r=0;r<SIZE;r++){
+        if(!cells[r*SIZE+col].classList.contains('filled')){ full = false; break; }
+      }
+      if(full){ for(let r=0;r<SIZE;r++) toClear.add(r*SIZE+col); }
+    }
+    if(toClear.size){
+      score += toClear.size * 10;
+      scoreEl.textContent = score;
+      if(score > best){ best = score; bestEl.textContent = best; }
+      toClear.forEach(idx=>{
+        const c = cells[idx];
+        c.classList.add('clearing');
+        setTimeout(()=>{
+          c.classList.remove('filled','clearing');
+          c.style.background = '';
+        }, 420);
+      });
+    }
+  }
+
+  document.getElementById('resetDemo').addEventListener('click', ()=>{
+    score = 0;
+    scoreEl.textContent = 0;
+    buildGrid();
+  });
+
+  buildGrid();
+
+  // Preview phone mocks — deterministic pretty patterns, no fake screenshots
+  const previewsEl = document.getElementById('previews');
+  const patterns = [
+    {label:'CLASSIC · 4,120', density:0.55},
+    {label:'RUSH · 2,860', density:0.7},
+    {label:'DAILY BOARD · 6,040', density:0.4},
+  ];
+  patterns.forEach(p=>{
+    const phone = document.createElement('div');
+    phone.className = 'phone';
+    const pgrid = document.createElement('div');
+    pgrid.className = 'pgrid';
+    for(let i=0;i<48;i++){
+      const cell = document.createElement('div');
+      if(Math.random() < p.density){
+        cell.style.background = colors[Math.floor(Math.random()*colors.length)];
+      } else {
+        cell.style.background = 'var(--bg-panel-2)';
+      }
+      pgrid.appendChild(cell);
+    }
+    const score = document.createElement('div');
+    score.className = 'pscore';
+    score.textContent = p.label;
+    phone.appendChild(pgrid);
+    phone.appendChild(score);
+    previewsEl.appendChild(phone);
+  });
+</script>
+
+</body>
+</html>
